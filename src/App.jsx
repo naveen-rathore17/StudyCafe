@@ -137,8 +137,7 @@ export default function App() {
             <em>daily discipline.</em>
           </h1>
           <p className="muted">
-            Pehle apne baare mein batao. Your study dashboard is just one step
-            away.
+           First, tell us about yourself. Your study dashboard is just one step away
           </p>
           <form
             onSubmit={(e) => {
