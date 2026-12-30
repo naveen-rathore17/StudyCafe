@@ -1,5 +1,5 @@
-import React from "react";
-import { useEffect, useMemo, useState } from "react";
+
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Clock3,
@@ -10,340 +10,503 @@ import {
   RotateCcw,
   CheckCircle2,
   Target,
-} from "lucide-react";
+  Coffee,
+  Sparkles
+} from 'lucide-react';
+import './style.css';
 
-const today = () => new Date().toLocaleDateString("en-CA");
-const fmt = (s) =>
-  `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-const pretty = (d) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const fmt = s =>
+  `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+const pretty = d =>
+  new Date(`${d}T12:00:00`).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
   });
-const emptyProfile = { name: "", dream: "", domain: "" };
+
+const emptyProfile = { name: '', dream: '', domain: '' };
+
+const getSaved = (key, fallback) => {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 export default function App() {
-  const [profile, setProfile] = useState(
-    () =>
-      JSON.parse(localStorage.getItem("study-profile") || "null") ||
-      emptyProfile,
-  );
-  const [sessions, setSessions] = useState(() =>
-    JSON.parse(localStorage.getItem("study-sessions") || "[]"),
-  );
-  const [marks, setMarks] = useState(() =>
-    JSON.parse(localStorage.getItem("study-marks") || "{}"),
-  );
-  const [setup, setSetup] = useState(!profile.name);
-  const [hours, setHours] = useState("1");
-  const [minutes, setMinutes] = useState("00");
+  const [profile, setProfile] = useState(() => getSaved('study-profile', emptyProfile));
+  const [sessions, setSessions] = useState(() => getSaved('study-sessions', []));
+  const [marks, setMarks] = useState(() => getSaved('study-marks', {}));
+
+  const [setup, setSetup] = useState(() => !getSaved('study-profile', emptyProfile).name);
+
+  const [hours, setHours] = useState('1');
+  const [minutes, setMinutes] = useState('00');
+
   const [remaining, setRemaining] = useState(0);
+  const [sessionTotal, setSessionTotal] = useState(0);
   const [running, setRunning] = useState(false);
   const [startedAt, setStartedAt] = useState(null);
+
   const [month, setMonth] = useState(new Date());
   const [now, setNow] = useState(Date.now());
 
-  useEffect(
-    () => localStorage.setItem("study-profile", JSON.stringify(profile)),
-    [profile],
-  );
-  useEffect(
-    () => localStorage.setItem("study-sessions", JSON.stringify(sessions)),
-    [sessions],
-  );
-  useEffect(
-    () => localStorage.setItem("study-marks", JSON.stringify(marks)),
-    [marks],
-  );
+  // Save app data
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 250);
+    localStorage.setItem('study-profile', JSON.stringify(profile));
+  }, [profile]);
+
+  useEffect(() => {
+    localStorage.setItem('study-sessions', JSON.stringify(sessions));
+  }, [sessions]);
+
+  useEffect(() => {
+    localStorage.setItem('study-marks', JSON.stringify(marks));
+  }, [marks]);
+
+  // Update clock
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
   }, []);
+
+  // Automatically save completed sessions
   useEffect(() => {
-    if (!running || !startedAt) return;
+    if (!running || startedAt === null) return;
+
     const left = Math.max(
       0,
-      Math.ceil((startedAt + remaining * 1000 - now) / 1000),
+      Math.ceil((startedAt + remaining * 1000 - now) / 1000)
     );
+
     if (left === 0) {
+      if (sessionTotal > 0) {
+        const date = today();
+
+        setSessions(prev => [
+          ...prev,
+          {
+            date,
+            seconds: sessionTotal,
+            created: Date.now()
+          }
+        ]);
+
+        setMarks(prev => ({ ...prev, [date]: true }));
+      }
+
       setRunning(false);
       setRemaining(0);
-      setSessions((p) => [
-        ...p,
-        { date: today(), seconds: remaining, created: Date.now() },
-      ]);
-      setMarks((p) => ({ ...p, [today()]: true }));
+      setStartedAt(null);
+      setSessionTotal(0);
     }
-  }, [now, running, startedAt, remaining]);
+  }, [now, running, startedAt, remaining, sessionTotal]);
 
-  const todaySeconds = sessions
-    .filter((x) => x.date === today())
-    .reduce((a, x) => a + x.seconds, 0);
-  const totalSeconds = sessions.reduce((a, x) => a + x.seconds, 0);
-  const days = new Set(sessions.map((x) => x.date)).size;
+  // Timer start
   const start = () => {
     const sec = Math.max(
       1,
-      (Number(hours) || 0) * 3600 + (Number(minutes) || 0) * 60,
+      (Number(hours) || 0) * 3600 +
+      (Number(minutes) || 0) * 60
     );
+
+    setSessionTotal(sec);
     setRemaining(sec);
     setStartedAt(Date.now());
     setRunning(true);
   };
+
+  // Pause / Resume
   const pause = () => {
     if (running) {
       const left = Math.max(
         0,
-        Math.ceil((startedAt + remaining * 1000 - Date.now()) / 1000),
+        Math.ceil((startedAt + remaining * 1000 - Date.now()) / 1000)
       );
+
       setRemaining(left);
       setRunning(false);
+      setStartedAt(null);
     } else {
       setStartedAt(Date.now());
       setRunning(true);
     }
   };
+
+  // Save actual studied time even on reset
   const reset = () => {
+    const left = running
+      ? Math.max(
+          0,
+          Math.ceil((startedAt + remaining * 1000 - Date.now()) / 1000)
+        )
+      : remaining;
+
+    const studied = Math.max(0, sessionTotal - left);
+
+    if (studied > 0) {
+      const date = today();
+
+      setSessions(prev => [
+        ...prev,
+        {
+          date,
+          seconds: studied,
+          created: Date.now()
+        }
+      ]);
+
+      setMarks(prev => ({ ...prev, [date]: true }));
+    }
+
     setRunning(false);
     setRemaining(0);
     setStartedAt(null);
+    setSessionTotal(0);
   };
-  const toggleMark = (d) => setMarks((p) => ({ ...p, [d]: !p[d] }));
-  const first = new Date(month.getFullYear(), month.getMonth(), 1),
-    offset = (first.getDay() + 6) % 7,
-    count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const dateKey = (n) =>
-    `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}-${String(n).padStart(2, "0")}`;
-  const monthName = month.toLocaleDateString("en-IN", {
-    month: "long",
-    year: "numeric",
+
+  // Study statistics
+  const todaySeconds = sessions
+    .filter(s => s.date === today())
+    .reduce((sum, s) => sum + s.seconds, 0);
+
+  const totalSeconds = sessions.reduce(
+    (sum, s) => sum + s.seconds,
+    0
+  );
+
+  const days = new Set(sessions.map(s => s.date)).size;
+
+  const sessionCount = sessions.filter(
+    s => s.date === today()
+  ).length;
+
+  // Calendar
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const offset = (first.getDay() + 6) % 7;
+  const count = new Date(
+    month.getFullYear(),
+    month.getMonth() + 1,
+    0
+  ).getDate();
+
+  const dateKey = n =>
+    `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+
+  const monthName = month.toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric'
   });
-  const sessionCount = sessions.filter((s) => s.date === today()).length;
-  if (setup)
+
+  const toggleMark = d => {
+    const studied = marks[d] !== undefined
+      ? marks[d]
+      : sessions.some(s => s.date === d);
+
+    setMarks(prev => ({
+      ...prev,
+      [d]: !studied
+    }));
+  };
+
+  const displayedRemaining = running
+    ? Math.max(
+        0,
+        Math.ceil((startedAt + remaining * 1000 - now) / 1000)
+      )
+    : remaining;
+
+  // Profile setup screen
+  if (setup) {
     return (
       <main className="setup-wrap">
         <section className="setup-card">
+
           <div className="brand">
-            <span className="brand-icon">
-              <BookOpen />
-            </span>{" "}
-            StudyCafe
+            <span className="brand-icon"><Coffee /></span>
+            STUDYCAFE
           </div>
-          <div className="eyebrow">YOUR PERSONAL STUDY COMPANION</div>
+
+          <div className="eyebrow">YOUR PERSONAL STUDY SPACE</div>
+
           <h1>
-            Build your
-            <br />
+            Build your<br />
             <em>daily discipline.</em>
           </h1>
+
           <p className="muted">
-           First, tell us about yourself. Your study dashboard is just one step away
+            Pehle apne baare mein batao. Your study dashboard is just one step away.
           </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (
-                profile.name.trim() &&
-                profile.dream.trim() &&
-                profile.domain
-              ) {
-                setSetup(false);
-              }
-            }}
-          >
+
+          <form onSubmit={e => {
+            e.preventDefault();
+            if (
+              profile.name.trim() &&
+              profile.dream.trim() &&
+              profile.domain
+            ) {
+              setSetup(false);
+            }
+          }}>
             <label>Your name</label>
             <input
               required
-              placeholder="e.g. Naveen"
+              placeholder="Enter your name"
               value={profile.name}
-              onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+              onChange={e => setProfile({ ...profile, name: e.target.value })}
             />
+
             <label>Your dream / goal</label>
             <input
               required
               placeholder="e.g. Become an AI Engineer"
               value={profile.dream}
-              onChange={(e) =>
-                setProfile({ ...profile, dream: e.target.value })
-              }
+              onChange={e => setProfile({ ...profile, dream: e.target.value })}
             />
+
             <label>Choose your domain</label>
             <select
               required
               value={profile.domain}
-              onChange={(e) =>
-                setProfile({ ...profile, domain: e.target.value })
-              }
+              onChange={e => setProfile({ ...profile, domain: e.target.value })}
             >
               <option value="">Select your domain</option>
               {[
-                "AI / Machine Learning",
-                "Web Development",
-                "Government Job",
-                "Teacher / Education",
-                "Data Science",
-                "Business / Entrepreneurship",
-                "Other",
-              ].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
+                'AI / Machine Learning',
+                'Web Development',
+                'Government Job',
+                'Teacher / Education',
+                'Data Science',
+                'Business / Entrepreneurship',
+                'Other'
+              ].map(x => <option key={x}>{x}</option>)}
             </select>
+
             <button className="primary full">
-              Create my dashboard <span>→</span>
+              Create my dashboard →
             </button>
           </form>
+
           <small className="muted">
             Your data stays in this browser on this device.
           </small>
         </section>
       </main>
     );
+  }
 
   return (
     <main className="app-shell">
+
+      {/* HEADER */}
       <header className="topbar">
         <div className="brand">
-          <span className="brand-icon">
-            <BookOpen />
-          </span>{" "}
-          STUDYSPACE
+          <span className="brand-icon"><Coffee /></span>
+          STUDYCAFE
         </div>
+
         <button className="ghost" onClick={() => setSetup(true)}>
           Edit profile
         </button>
       </header>
+
+      {/* WELCOME */}
       <section className="welcome">
         <div>
           <div className="eyebrow">YOUR PERSONAL STUDY DASHBOARD</div>
+
           <h1>
             Keep going, {profile.name} <span>✦</span>
           </h1>
+
           <p className="muted">
-            Dream: <b>{profile.dream}</b> <i>·</i> {profile.domain}
+            Dream: <b>{profile.dream}</b>
+            <i> · </i>
+            {profile.domain}
           </p>
         </div>
+
         <div className="date-pill">
           <CalendarDays size={16} />
           {pretty(today())}
         </div>
       </section>
+
+      {/* STATS */}
       <section className="stats">
+
         <article className="stat">
-          <span className="stat-icon">
-            <Clock3 />
-          </span>
+          <span className="stat-icon"><Clock3 /></span>
           <div>
             <small>STUDIED TODAY</small>
             <strong>
-              {(todaySeconds / 3600).toFixed(2)} <small>hrs</small>
+              {(todaySeconds / 3600).toFixed(2)}
+              <small> hrs</small>
             </strong>
-            <p>
-              {sessionCount} completed session{sessionCount === 1 ? "" : "s"}
-            </p>
+            <p>{sessionCount} completed sessions</p>
           </div>
         </article>
+
         <article className="stat">
-          <span className="stat-icon">
-            <Target />
-          </span>
+          <span className="stat-icon"><Target /></span>
           <div>
             <small>TOTAL STUDY TIME</small>
             <strong>
-              {(totalSeconds / 3600).toFixed(1)} <small>hrs</small>
+              {(totalSeconds / 3600).toFixed(1)}
+              <small> hrs</small>
             </strong>
             <p>All-time progress</p>
           </div>
         </article>
+
         <article className="stat">
-          <span className="stat-icon">
-            <Flame />
-          </span>
+          <span className="stat-icon"><Flame /></span>
           <div>
             <small>STUDY DAYS</small>
             <strong>{days}</strong>
-            <p>Days with completed sessions</p>
+            <p>Days with study sessions</p>
           </div>
         </article>
+
       </section>
+
+      {/* TIMER + CALENDAR */}
       <section className="main-grid">
+
+        {/* TIMER */}
         <article className="panel timer-panel">
+
           <div className="panel-heading">
             <div>
               <div className="eyebrow">FOCUS SESSION</div>
               <h2>Time to focus.</h2>
             </div>
-            <span className="live-dot">● READY</span>
+
+            <span className="live-dot">
+              ● {running ? 'FOCUSING' : 'READY'}
+            </span>
           </div>
+
           <p className="muted">
             Set a duration, start your session, and let the focus begin.
           </p>
+
           <div className="timer">
-            {fmt(
-              running
-                ? Math.max(
-                    0,
-                    Math.ceil((startedAt + remaining * 1000 - now) / 1000),
-                  )
-                : remaining,
-            )}
+            {fmt(displayedRemaining)}
           </div>
+
           {!running && remaining === 0 && (
             <div className="duration">
+
               <label>
-                HOURS{" "}
+                HOURS
                 <input
                   type="number"
                   min="0"
                   max="23"
                   value={hours}
-                  onChange={(e) => setHours(e.target.value)}
+                  onChange={e => setHours(e.target.value)}
                 />
               </label>
+
               <span>:</span>
+
               <label>
-                MINUTES{" "}
+                MINUTES
                 <input
                   type="number"
                   min="0"
                   max="59"
                   value={minutes}
-                  onChange={(e) => setMinutes(e.target.value)}
+                  onChange={e => setMinutes(e.target.value)}
                 />
               </label>
+
             </div>
           )}
+
           <div className="timer-actions">
+
             {remaining === 0 ? (
               <button className="primary" onClick={start}>
-                <Play size={17} fill="currentColor" /> Start studying
+                <Play size={17} fill="currentColor" />
+                Start studying
               </button>
             ) : (
               <>
                 <button className="primary" onClick={pause}>
-                  {running ? (
-                    <>
-                      <Pause size={17} /> Pause
-                    </>
-                  ) : (
-                    <>
-                      <Play size={17} /> Resume
-                    </>
-                  )}
+                  {running ? <Pause size={17} /> : <Play size={17} />}
+                  {running ? 'Pause' : 'Resume'}
                 </button>
+
                 <button className="secondary" onClick={reset}>
-                  <RotateCcw size={16} /> Reset
+                  <RotateCcw size={16} />
+                  Reset & Save
                 </button>
               </>
             )}
+
           </div>
+
           {running && (
             <p className="session-note">
-              Focus mode is on. Your session will be saved when the timer
-              finishes.
+              ✦ Focus mode is on. Your study time is being tracked.
             </p>
           )}
+
+          {!running && remaining > 0 && (
+            <p className="session-note">
+              Session paused. Resume whenever you are ready.
+            </p>
+          )}
+
+          {/* ANIMATED STUDY PLANET */}
+          <div className="study-universe">
+
+            <div className="universe-stars"></div>
+
+            <div className="planet-scene">
+
+              <div className="orbit orbit-one">
+                <span className="orbit-dot"></span>
+              </div>
+
+              <div className="orbit orbit-two">
+                <span className="orbit-dot second-dot"></span>
+              </div>
+
+              <div className="study-planet">
+                <div className="planet-surface">
+                  <span className="planet-crater crater-one"></span>
+                  <span className="planet-crater crater-two"></span>
+                  <span className="planet-crater crater-three"></span>
+                </div>
+              </div>
+
+              <div className="planet-moon"></div>
+
+            </div>
+
+            <div className="universe-caption">
+              <span>✦ YOUR STUDY UNIVERSE ✦</span>
+              <h3>Every minute takes you closer.</h3>
+              <p>Keep learning. Keep growing.</p>
+            </div>
+
+          </div>
+
         </article>
+
+        {/* CALENDAR */}
         <article className="panel calendar-panel">
+
           <div className="panel-heading">
             <div>
               <div className="eyebrow">YOUR CONSISTENCY</div>
@@ -351,102 +514,127 @@ export default function App() {
             </div>
             <CalendarDays className="heading-icon" />
           </div>
+
           <div className="month-nav">
-            <button
-              onClick={() =>
-                setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))
-              }
-            >
+
+            <button onClick={() =>
+              setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))
+            }>
               ‹
             </button>
+
             <b>{monthName}</b>
-            <button
-              onClick={() =>
-                setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))
-              }
-            >
+
+            <button onClick={() =>
+              setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))
+            }>
               ›
             </button>
+
           </div>
+
           <div className="calendar-grid">
-            {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((x) => (
-              <span className="weekday" key={x}>
-                {x}
-              </span>
+
+            {['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(x => (
+              <span className="weekday" key={x}>{x}</span>
             ))}
+
             {Array.from({ length: offset }, (_, i) => (
-              <span key={"blank" + i} />
+              <span key={'blank' + i}></span>
             ))}
+
             {Array.from({ length: count }, (_, i) => {
-              const d = dateKey(i + 1),
-                studied = !!marks[d] || sessions.some((s) => s.date === d);
+
+              const d = dateKey(i + 1);
+
+              const studied = marks[d] !== undefined
+                ? marks[d]
+                : sessions.some(s => s.date === d);
+
               return (
                 <button
                   key={d}
-                  title={
-                    studied
-                      ? "Studied — click to change mark"
-                      : "Not marked — click to mark"
-                  }
+                  title={studied ? 'Studied — click to unmark' : 'Click to mark studied'}
                   onClick={() => toggleMark(d)}
-                  className={`day ${studied ? "studied" : ""} ${d === today() ? "today" : ""}`}
+                  className={`day ${studied ? 'studied' : ''} ${d === today() ? 'today' : ''}`}
                 >
                   {i + 1}
                   {studied && <span>✓</span>}
                 </button>
               );
             })}
+
           </div>
+
           <div className="legend">
-            <span>
-              <i className="legend-dot done" /> Studied
-            </span>
-            <span>
-              <i className="legend-dot" /> Not marked
-            </span>
+            <span><i className="legend-dot done"></i> Studied</span>
+            <span><i className="legend-dot"></i> Not marked</span>
           </div>
+
           <p className="calendar-tip">
-            Calendar date par click karke manually bhi study mark/unmark kar
-            sakte ho.
+            Calendar date par click karke manually bhi study mark/unmark kar sakte ho.
           </p>
+
         </article>
+
       </section>
+
+      {/* RECENT SESSIONS */}
       <section className="panel history">
+
         <div className="panel-heading">
           <div>
             <div className="eyebrow">YOUR PROGRESS</div>
             <h2>Recent sessions</h2>
           </div>
+          <Sparkles className="heading-icon" />
         </div>
+
         {sessions.length === 0 ? (
+
           <div className="empty">
             <BookOpen />
             <b>Your journey starts here.</b>
             <span>Complete your first focus session to see it here.</span>
           </div>
+
         ) : (
+
           <div className="session-list">
+
             {[...sessions]
-              .reverse()
-              .slice(0, 8)
+              .sort((a, b) => b.created - a.created)
+              .slice(0, 10)
               .map((s, i) => (
+
                 <div className="session-row" key={s.created || i}>
-                  <span className="check">
-                    <CheckCircle2 />
-                  </span>
+
+                  <span className="check"><CheckCircle2 /></span>
+
                   <div>
                     <b>{pretty(s.date)}</b>
                     <small>Focus session completed</small>
                   </div>
-                  <strong>{(s.seconds / 3600).toFixed(2)} hrs</strong>
+
+                  <strong>
+                    {(s.seconds / 3600).toFixed(2)} hrs
+                  </strong>
+
                 </div>
+
               ))}
+
           </div>
+
         )}
+
       </section>
+
       <footer>
-        Small steps. Consistent effort. Big dreams. <span>✦</span>
+        Small steps. Consistent effort. Big dreams.
+        <span> ✦</span>
       </footer>
+
     </main>
   );
 }

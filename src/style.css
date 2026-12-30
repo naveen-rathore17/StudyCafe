@@ -19,19 +19,22 @@ body {
   color: #edf4ed;
 }
 
+button, input, select {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .app-shell {
   max-width: 1120px;
   margin: auto;
   padding: 26px 34px 35px;
 }
 
-.topbar,
-.welcome,
-.panel-heading,
-.month-nav,
-.timer-actions,
-.session-row,
-.brand {
+.topbar, .welcome, .panel-heading, .month-nav,
+.timer-actions, .session-row, .brand {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -92,9 +95,8 @@ body {
   color: #83c993;
 }
 
-.welcome h1,
-.setup-card h1 {
-  font: 800 clamp(29px, 4vw, 43px) Manrope;
+.welcome h1, .setup-card h1 {
+  font: 800 clamp(29px, 4vw, 43px) Manrope, sans-serif;
   margin: 9px 0 6px;
   letter-spacing: -1.7px;
   color: #f1f7f0;
@@ -140,8 +142,7 @@ body {
   margin-bottom: 17px;
 }
 
-.stat,
-.panel {
+.stat, .panel {
   background: linear-gradient(145deg, #202d24, #19231c);
   border: 1px solid #304436;
   border-radius: 16px;
@@ -158,7 +159,6 @@ body {
 .stat:hover {
   transform: translateY(-3px);
   border-color: #5a9867;
-  box-shadow: 0 8px 25px #00000025;
 }
 
 .stat-icon {
@@ -185,7 +185,7 @@ body {
 }
 
 .stat strong {
-  font: 800 27px Manrope;
+  font: 800 27px Manrope, sans-serif;
   display: block;
   margin: 4px 0 1px;
   color: #f0f8ef;
@@ -215,9 +215,8 @@ body {
 }
 
 .panel-heading h2 {
-  font: 800 20px Manrope;
+  font: 800 20px Manrope, sans-serif;
   margin: 5px 0 0;
-  letter-spacing: -0.5px;
   color: #eff7ef;
 }
 
@@ -235,7 +234,7 @@ body {
 }
 
 .timer {
-  font: 700 clamp(43px, 6vw, 65px) Manrope;
+  font: 700 clamp(43px, 6vw, 65px) Manrope, sans-serif;
   letter-spacing: 2px;
   text-align: center;
   padding: 27px 0 20px;
@@ -267,7 +266,6 @@ body {
   padding: 11px;
   border: 1px solid #405b46;
   border-radius: 9px;
-  font: 600 17px "DM Sans";
   color: #eaffeb;
   background: #111c15;
 }
@@ -284,10 +282,10 @@ body {
 .timer-actions {
   justify-content: center;
   gap: 9px;
+  flex-wrap: wrap;
 }
 
-.primary,
-.secondary {
+.primary, .secondary {
   border: 0;
   border-radius: 9px;
   padding: 12px 18px;
@@ -295,7 +293,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font: 700 12px "DM Sans";
+  font: 700 12px "DM Sans", sans-serif;
   cursor: pointer;
   transition: 0.2s;
 }
@@ -337,7 +335,7 @@ body {
 }
 
 .month-nav b {
-  font: 700 13px Manrope;
+  font: 700 13px Manrope, sans-serif;
   color: #e3eee3;
 }
 
@@ -392,7 +390,6 @@ body {
   border-color: #5aa96b;
   color: #fff;
   font-weight: 800;
-  box-shadow: 0 0 10px #4ca96025;
 }
 
 .day.today {
@@ -573,7 +570,7 @@ footer span {
   border-radius: 9px;
   background: #111b14;
   color: #edf6ed;
-  font: 13px "DM Sans";
+  font: 13px "DM Sans", sans-serif;
   outline-color: #83d58e;
 }
 
@@ -595,6 +592,210 @@ footer span {
 .setup-card > small {
   font-size: 10px;
   color: #a8b9a9;
+}
+
+/* ===================================
+   STUDYCAFE - ANIMATED STUDY PLANET
+=================================== */
+
+.study-universe {
+  position: relative;
+  overflow: hidden;
+  margin-top: 28px;
+  min-height: 275px;
+  border: 1px solid #304c38;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 45%, #23432e 0%, transparent 55%),
+    linear-gradient(145deg, #101b15, #14251a);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.universe-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.65;
+  background-image:
+    radial-gradient(2px 2px at 15% 20%, #d6f7d9, transparent),
+    radial-gradient(2px 2px at 80% 15%, #d6f7d9, transparent),
+    radial-gradient(2px 2px at 70% 70%, #a8e8b4, transparent),
+    radial-gradient(2px 2px at 25% 80%, #d6f7d9, transparent),
+    radial-gradient(2px 2px at 50% 10%, white, transparent),
+    radial-gradient(2px 2px at 90% 45%, white, transparent);
+  background-size: 190px 160px;
+  animation: starMove 15s linear infinite;
+}
+
+.planet-scene {
+  position: relative;
+  width: 175px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  animation: planetFloat 4s ease-in-out infinite;
+}
+
+.study-planet {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+  background:
+    radial-gradient(circle at 30% 25%, #b0edaa, transparent 25%),
+    radial-gradient(ellipse at 70% 65%, #367d4c, transparent 45%),
+    linear-gradient(135deg, #8bdc91, #347c4c 55%, #143b29);
+  box-shadow:
+    inset -15px -12px 22px #071d13,
+    inset 8px 7px 15px #d0ffd055,
+    0 0 28px #65d87c55;
+  animation: planetRotate 12s linear infinite;
+}
+
+.planet-surface {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 30% 45%, #b3eea044 0 12%, transparent 13%),
+    radial-gradient(ellipse at 65% 30%, #123e2b88 0 17%, transparent 18%),
+    radial-gradient(ellipse at 55% 75%, #b3eea044 0 13%, transparent 14%);
+}
+
+.planet-crater {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: #17472f;
+  opacity: 0.45;
+  box-shadow: inset 2px 2px 5px #071c10;
+}
+
+.crater-one {
+  width: 15px;
+  height: 9px;
+  top: 22px;
+  left: 25px;
+}
+
+.crater-two {
+  width: 11px;
+  height: 7px;
+  bottom: 22px;
+  right: 23px;
+}
+
+.crater-three {
+  width: 8px;
+  height: 8px;
+  top: 48px;
+  left: 58px;
+}
+
+.orbit {
+  position: absolute;
+  width: 165px;
+  height: 58px;
+  border: 1px solid #9ee8a477;
+  border-radius: 50%;
+  transform: rotate(-25deg);
+}
+
+.orbit-one {
+  animation: orbitRotate 8s linear infinite;
+}
+
+.orbit-two {
+  width: 155px;
+  height: 105px;
+  transform: rotate(60deg);
+  border-color: #78c88b55;
+  animation: orbitRotate 12s linear infinite reverse;
+}
+
+.orbit-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #c2f5a6;
+  border-radius: 50%;
+  top: 2px;
+  left: 24px;
+  box-shadow: 0 0 14px #a7f5b3;
+}
+
+.second-dot {
+  background: #e4c98a;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 12px #e4c98a;
+}
+
+.planet-moon {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #c6d9b5;
+  top: 4px;
+  right: 15px;
+  box-shadow: 0 0 15px #c6d9b566;
+  animation: moonFloat 3s ease-in-out infinite;
+}
+
+.universe-caption {
+  text-align: center;
+  z-index: 2;
+  margin-top: 5px;
+}
+
+.universe-caption span {
+  font-size: 9px;
+  letter-spacing: 2px;
+  font-weight: 800;
+  color: #91dca0;
+}
+
+.universe-caption h3 {
+  font: 700 15px Manrope, sans-serif;
+  color: #edf8ed;
+  margin: 9px 0 4px;
+}
+
+.universe-caption p {
+  font-size: 10px;
+  color: #9bb99e;
+  margin: 0;
+}
+
+@keyframes planetFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes planetRotate {
+  from { filter: hue-rotate(0deg); }
+  to { filter: hue-rotate(12deg); }
+}
+
+@keyframes orbitRotate {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+@keyframes moonFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes starMove {
+  from { background-position: 0 0; }
+  to { background-position: 190px 160px; }
 }
 
 /* MOBILE RESPONSIVE */
@@ -633,5 +834,20 @@ footer span {
 
   .setup-card h1 {
     font-size: 34px;
+  }
+
+  .study-universe {
+    min-height: 260px;
+    margin-top: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-planet,
+  .planet-scene,
+  .orbit,
+  .planet-moon,
+  .universe-stars {
+    animation: none;
   }
 }
