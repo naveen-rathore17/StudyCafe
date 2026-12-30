@@ -851,3 +851,61 @@ footer span {
     animation: none;
   }
 }
+
+
+/* TIMER COMPLETION ALARM */
+.alarm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 10, 5, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.alarm-modal {
+  width: min(100%, 420px);
+  padding: 34px 28px;
+  text-align: center;
+  border: 1px solid #75c985;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #263c2b, #15231a);
+  box-shadow: 0 25px 90px rgba(0, 0, 0, 0.55), 0 0 35px #55d87835;
+  animation: alarmPop 0.35s ease-out;
+}
+
+.alarm-bell {
+  font-size: 54px;
+  margin-bottom: 12px;
+  animation: alarmShake 0.7s ease-in-out infinite;
+}
+
+.alarm-modal h2 {
+  margin: 9px 0;
+  color: #f1fff1;
+  font: 800 30px Manrope, sans-serif;
+}
+
+.alarm-modal p {
+  margin: 0 0 23px;
+  color: #b8cdbb;
+  font-size: 13px;
+}
+
+.alarm-stop {
+  min-width: 150px;
+}
+
+@keyframes alarmPop {
+  from { opacity: 0; transform: translateY(15px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes alarmShake {
+  0%, 100% { transform: rotate(0); }
+  20%, 60% { transform: rotate(-12deg); }
+  40%, 80% { transform: rotate(12deg); }
+}
+

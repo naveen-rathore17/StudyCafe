@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Clock3,
@@ -54,6 +54,8 @@ export default function App() {
   const [sessionTotal, setSessionTotal] = useState(0);
   const [running, setRunning] = useState(false);
   const [startedAt, setStartedAt] = useState(null);
+  const [alarmActive, setAlarmActive] = useState(false);
+  const audioRef = useRef(null);
 
   const [month, setMonth] = useState(new Date());
   const [now, setNow] = useState(Date.now());
@@ -76,6 +78,28 @@ export default function App() {
     const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
   }, []);
+
+  // Show the live countdown in the browser tab title.
+  useEffect(() => {
+    const title = running
+      ? `${fmt(displayedRemaining)} | STUDYCAFE`
+      : 'STUDYCAFE - Study Timer';
+    document.title = title;
+    return () => { document.title = 'STUDYCAFE - Study Timer'; };
+  }, [running, now, startedAt, remaining]);
+
+  // Keep the alarm playing until the user dismisses it.
+  useEffect(() => {
+    if (!alarmActive || !audioRef.current) return;
+    audioRef.current.loop = true;
+    audioRef.current.currentTime = 0;
+    audioRef.current.play().catch(() => {
+      // Browser audio permissions may require another user interaction.
+    });
+    return () => {
+      if (audioRef.current) audioRef.current.pause();
+    };
+  }, [alarmActive]);
 
   // Automatically save completed sessions
   useEffect(() => {
@@ -106,6 +130,7 @@ export default function App() {
       setRemaining(0);
       setStartedAt(null);
       setSessionTotal(0);
+      setAlarmActive(true);
     }
   }, [now, running, startedAt, remaining, sessionTotal]);
 
@@ -117,6 +142,17 @@ export default function App() {
       (Number(minutes) || 0) * 60
     );
 
+    // Prime the audio element during the Start click so the later alarm
+    // is more likely to be allowed by the browser's autoplay policy.
+    if (audioRef.current) {
+      audioRef.current.volume = 1;
+      audioRef.current.play().then(() => {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }).catch(() => {});
+    }
+
+    setAlarmActive(false);
     setSessionTotal(sec);
     setRemaining(sec);
     setStartedAt(Date.now());
@@ -170,6 +206,7 @@ export default function App() {
     setRemaining(0);
     setStartedAt(null);
     setSessionTotal(0);
+    setAlarmActive(false);
   };
 
   // Study statistics
@@ -630,6 +667,31 @@ export default function App() {
 
       </section>
 
+      <audio ref={audioRef} src="/Happy_Day.mp3" preload="auto" />
+
+      {alarmActive && (
+        <div className="alarm-overlay" role="presentation">
+          <section className="alarm-modal" role="dialog" aria-modal="true" aria-labelledby="alarm-title">
+            <div className="alarm-bell">⏰</div>
+            <div className="eyebrow">FOCUS SESSION COMPLETED</div>
+            <h2 id="alarm-title">Time is up!</h2>
+            <p>Your study session is complete. Great work!</p>
+            <button
+              className="primary alarm-stop"
+              onClick={() => {
+                setAlarmActive(false);
+                if (audioRef.current) {
+                  audioRef.current.pause();
+                  audioRef.current.currentTime = 0;
+                }
+              }}
+            >
+              Stop alarm
+            </button>
+          </section>
+        </div>
+      )}
+
       <footer>
         Small steps. Consistent effort. Big dreams.
         <span> ✦</span>
@@ -638,3 +700,15 @@ export default function App() {
     </main>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
