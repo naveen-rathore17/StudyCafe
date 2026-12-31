@@ -40,6 +40,15 @@ const getSaved = (key, fallback) => {
   }
 };
 
+// Storage can be unavailable or full in some browser modes.
+const saveSaved = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.warn(`Could not save ${key} in this browser.`, error);
+  }
+};
+
 export default function App() {
   const [profile, setProfile] = useState(() => getSaved('study-profile', emptyProfile));
   const [sessions, setSessions] = useState(() => getSaved('study-sessions', []));
@@ -62,15 +71,15 @@ export default function App() {
 
   // Save app data
   useEffect(() => {
-    localStorage.setItem('study-profile', JSON.stringify(profile));
+    saveSaved('study-profile', profile);
   }, [profile]);
 
   useEffect(() => {
-    localStorage.setItem('study-sessions', JSON.stringify(sessions));
+    saveSaved('study-sessions', sessions);
   }, [sessions]);
 
   useEffect(() => {
-    localStorage.setItem('study-marks', JSON.stringify(marks));
+    saveSaved('study-marks', marks);
   }, [marks]);
 
   // Update clock
@@ -85,7 +94,6 @@ export default function App() {
       ? `${fmt(displayedRemaining)} | STUDYCAFE`
       : 'STUDYCAFE - Study Timer';
     document.title = title;
-    return () => { document.title = 'STUDYCAFE - Study Timer'; };
   }, [running, now, startedAt, remaining]);
 
   // Keep the alarm playing until the user dismisses it.
@@ -692,6 +700,53 @@ export default function App() {
         </div>
       )}
 
+      {/* HOW IT WORKS */}
+      <section className="panel how-it-works" aria-labelledby="how-it-works-title">
+        <div className="panel-heading">
+          <div>
+            <div className="eyebrow">A SIMPLE WAY TO STAY CONSISTENT</div>
+            <h2 id="how-it-works-title">How STUDYCAFE Works</h2>
+          </div>
+          <BookOpen className="heading-icon" />
+        </div>
+
+        <p className="how-intro">
+          STUDYCAFE is a personal study timer and progress tracker designed to help you plan focused sessions, build consistent habits, and review your study activity.
+        </p>
+
+        <div className="how-grid">
+          <article className="how-step">
+            <span className="how-number">01</span>
+            <h3>Create your profile</h3>
+            <p>Enter your name, learning goal, and study domain to set up your personal dashboard. Your profile is saved in this browser on this device.</p>
+          </article>
+          <article className="how-step">
+            <span className="how-number">02</span>
+            <h3>Set your focus time</h3>
+            <p>Choose the number of hours and minutes for your study session, then select <strong>Start studying</strong> to begin the countdown.</p>
+          </article>
+          <article className="how-step">
+            <span className="how-number">03</span>
+            <h3>Pause or resume</h3>
+            <p>Use <strong>Pause</strong> whenever you need a break and <strong>Resume</strong> when you are ready. Select <strong>Reset &amp; Save</strong> to end early and record the time studied.</p>
+          </article>
+          <article className="how-step">
+            <span className="how-number">04</span>
+            <h3>Review your progress</h3>
+            <p>Your study statistics, recent sessions, and calendar help you review your activity. You can also manually mark or unmark a calendar date.</p>
+          </article>
+          <article className="how-step">
+            <span className="how-number">05</span>
+            <h3>Stop the completion alarm</h3>
+            <p>When the countdown reaches zero, STUDYCAFE displays a completion alert and plays the configured alarm sound. Select <strong>Stop alarm</strong> to dismiss it.</p>
+          </article>
+        </div>
+
+        <p className="how-note">
+          <strong>Note:</strong> Your profile and study history are stored locally in this browser using localStorage. They are not automatically synced across devices. Keep this page open while a timer is running; browser and device settings may affect background audio playback.
+        </p>
+      </section>
+
       <footer>
         Small steps. Consistent effort. Big dreams.
         <span> ✦</span>
@@ -700,15 +755,3 @@ export default function App() {
     </main>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
